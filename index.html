@@ -306,25 +306,41 @@
 
     async function loadMirrorLedger() {
       const q = document.getElementById("pu-search").value.trim();
-      let query = db.from("irev_mirror_ledger").select("*").order("captured_at", { ascending: false }).limit(25);
-      if (q) query = query.or(`pu_code.ilike.%${q}%,state_name.ilike.%${q}%`);
+      let query = db
+        .from("irev_mirror_ledger")
+        .select("*")
+        .order("captured_at", { ascending: false })
+        .limit(25);
+
+      if (q) {
+        query = query.or(`pu_code.ilike.%${q}%,state_name.ilike.%${q}%`);
+      }
+
       const { data, error } = await query;
+
       if (error) {
-        document.getElementById("mirror-table-body").innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
+        document.getElementById("mirror-table-body").innerHTML =
+          `<tr><td colspan="5" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
         return;
       }
+
       if (!data || !data.length) {
-        document.getElementById("mirror-table-body").innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-slate-400">No mirrored Form EC8A sheets indexed yet. Ready for election day ingestion.</td></tr>`;
+        document.getElementById("mirror-table-body").innerHTML =
+          `<tr><td colspan="5" class="py-4 px-4 text-slate-400">No mirrored Form EC8A sheets indexed yet. Ready for election day ingestion.</td></tr>`;
         return;
       }
-      document.getElementById("mirror-table-body").innerHTML = data.map(r => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="py-2.5 px-4 text-emerald-400 font-semibold">${r.pu_code}</td>
-          <td class="py-2.5 px-4 text-white">${r.state_name || ""} ${r.lga_name ? "/ " + r.lga_name : ""} ${r.ward_name ? "/ " + r.ward_name : ""}</td>
-          <td class="py-2.5 px-4 text-slate-300">${r.election_type || "Presidential"}</td>
-          <td class="py-2.5 px-4 text-sky-400">${(r.sha256_hash || "").slice(0, 16)}...</td>
-          <td class="py-2.5 px-4 text-slate-400">${r.captured_at ? new Date(r.captured_at).toISOString().slice(0, 19) + " UTC" : "--"}</td>
-        </tr>`).join("");
+
+      document.getElementById("mirror-table-body").innerHTML = data.map(r => {
+        const ts = r.captured_at || r.recorded_at || r.created_at;
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-4 text-emerald-400 font-semibold">${r.pu_code || "--"}</td>
+            <td class="py-2.5 px-4 text-white">${r.state_name || ""} ${r.lga_name ? "/ " + r.lga_name : ""} ${r.ward_name ? "/ " + r.ward_name : ""}</td>
+            <td class="py-2.5 px-4 text-slate-300">${r.election_type || "Presidential"}</td>
+            <td class="py-2.5 px-4 text-sky-400">${(r.sha256_hash || "").slice(0, 16)}...</td>
+            <td class="py-2.5 px-4 text-slate-400">${ts ? new Date(ts).toISOString().slice(0, 19) + " UTC" : "--"}</td>
+          </tr>`;
+      }).join("");
     }
 
     function refreshAll() {
