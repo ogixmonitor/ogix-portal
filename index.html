@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OGIX™ — 2027 Election Infrastructure & IReV Telemetry Monitor</title>
+  <title>OGIX™ — 2027 Election Infrastructure & Forensic Telemetry Monitor</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -13,7 +13,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navigation / Status Banner -->
+  <!-- Sticky Header -->
   <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -27,81 +27,161 @@
               Read-Only Forensic Ledger
             </span>
           </div>
-          <p class="text-xs text-slate-400">#NigeriaDecides2027 • Independent INEC & IReV Uptime Observatory</p>
+          <p class="text-xs text-slate-400">#NigeriaDecides2027 • Independent INEC, Register & IReV Observatory</p>
         </div>
       </div>
 
       <div class="flex items-center gap-3 text-xs">
         <span id="last-sync" class="text-slate-400 mono">Syncing...</span>
-        <button onclick="loadTelemetry()" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        <button onclick="refreshAll()" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
           Refresh
         </button>
       </div>
     </div>
+
+    <!-- Module Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 flex gap-2 border-t border-slate-900 overflow-x-auto">
+      <button id="tab-btn-telemetry" onclick="switchTab('telemetry')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-emerald-400 text-emerald-400 whitespace-nowrap">
+        1. IReV & Portal Uptime
+      </button>
+      <button id="tab-btn-register" onclick="switchTab('register')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+        2. 36-State + FCT Register Audit
+      </button>
+      <button id="tab-btn-mirror" onclick="switchTab('mirror')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+        3. IReV PU Mirror Ledger (176,846 PUs)
+      </button>
+    </div>
   </header>
 
-  <main class="max-w-6xl mx-auto w-full px-4 py-6 space-y-8 flex-1">
+  <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1">
 
-    <!-- Summary KPI Cards -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Endpoints Online</div>
-        <div id="kpi-online" class="text-2xl font-bold text-emerald-400 mt-1 mono">-- / 6</div>
-        <div class="text-xs text-slate-500 mt-1">Latest probe sweep</div>
-      </div>
-      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Mean Latency</div>
-        <div id="kpi-latency" class="text-2xl font-bold text-sky-400 mt-1 mono">-- ms</div>
-        <div class="text-xs text-slate-500 mt-1">Cloud probe response</div>
-      </div>
-      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Probe Cadence</div>
-        <div class="text-2xl font-bold text-white mt-1 mono">15 min</div>
-        <div class="text-xs text-slate-500 mt-1">Automated UTC cron</div>
-      </div>
-      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Ledger Integrity</div>
-        <div class="text-2xl font-bold text-amber-400 mt-1 mono">RLS LOCKED</div>
-        <div class="text-xs text-slate-500 mt-1">Public SELECT only</div>
-      </div>
-    </section>
-
-    <!-- Live Endpoint Status Grid -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-white">Latest INEC Infrastructure Probe</h2>
-        <span class="text-xs text-slate-400">6 Core Portals Monitored</span>
-      </div>
-      <div id="endpoint-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-sm text-slate-400">
-          Loading telemetry rows from Supabase...
+    <!-- TAB 1: TELEMETRY -->
+    <div id="view-telemetry" class="space-y-8">
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Endpoints Online</div>
+          <div id="kpi-online" class="text-2xl font-bold text-emerald-400 mt-1 mono">-- / 6</div>
+          <div class="text-xs text-slate-500 mt-1">Latest probe sweep</div>
         </div>
-      </div>
-    </section>
+        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Mean Latency</div>
+          <div id="kpi-latency" class="text-2xl font-bold text-sky-400 mt-1 mono">-- ms</div>
+          <div class="text-xs text-slate-500 mt-1">Cloud probe response</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Probe Cadence</div>
+          <div class="text-2xl font-bold text-white mt-1 mono">15 min</div>
+          <div class="text-xs text-slate-500 mt-1">Automated UTC cron</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Ledger Integrity</div>
+          <div class="text-2xl font-bold text-amber-400 mt-1 mono">RLS LOCKED</div>
+          <div class="text-xs text-slate-500 mt-1">Public SELECT only</div>
+        </div>
+      </section>
 
-    <!-- Recent Telemetry Log Table -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-white">Immutable Telemetry Log (Recent Sweeps)</h2>
-        <span class="text-xs text-slate-400 mono">public.irev_telemetry</span>
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Latest INEC Infrastructure Probe</h2>
+          <span class="text-xs text-slate-400">6 Core Portals Monitored</span>
+        </div>
+        <div id="endpoint-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-sm text-slate-400">Loading telemetry...</div>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Immutable Telemetry Log (Recent Sweeps)</h2>
+          <span class="text-xs text-slate-400 mono">public.irev_telemetry</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">UTC Timestamp</th>
+                <th class="py-3 px-4">Endpoint</th>
+                <th class="py-3 px-4">HTTP Status</th>
+                <th class="py-3 px-4">Latency</th>
+                <th class="py-3 px-4">Probe Node</th>
+              </tr>
+            </thead>
+            <tbody id="telemetry-table-body" class="divide-y divide-slate-800/80 mono"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: 36-STATE + FCT VOTER REGISTER AUDIT -->
+    <div id="view-register" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">National Voter Register Clean-Up & Certification Audit</h2>
+          <p class="text-xs text-slate-400">Tracking 36 States + FCT ahead of the Dec 15, 2026 certified register publication</p>
+        </div>
+        <select id="zone-filter" onchange="renderRegisterTable()" class="bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-200">
+          <option value="ALL">All Geopolitical Zones (37)</option>
+          <option value="North-Central">North-Central</option>
+          <option value="North-East">North-East</option>
+          <option value="North-West">North-West</option>
+          <option value="South-East">South-East</option>
+          <option value="South-South">South-South</option>
+          <option value="South-West">South-West</option>
+        </select>
       </div>
+
       <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
         <table class="w-full text-left text-xs">
           <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
             <tr>
-              <th class="py-3 px-4">UTC Timestamp</th>
-              <th class="py-3 px-4">Endpoint</th>
-              <th class="py-3 px-4">HTTP Status</th>
-              <th class="py-3 px-4">Latency</th>
-              <th class="py-3 px-4">Probe Node</th>
+              <th class="py-3 px-4">Code</th>
+              <th class="py-3 px-4">State / FCT</th>
+              <th class="py-3 px-4">Zone</th>
+              <th class="py-3 px-4 text-right">Baseline Register</th>
+              <th class="py-3 px-4 text-right">Flagged / Purged</th>
+              <th class="py-3 px-4 text-right">Dec 15 Certified</th>
+              <th class="py-3 px-4">Audit Status</th>
             </tr>
           </thead>
-          <tbody id="telemetry-table-body" class="divide-y divide-slate-800/80 mono">
-            <tr><td colspan="5" class="py-4 px-4 text-slate-400">Fetching records...</td></tr>
+          <tbody id="register-table-body" class="divide-y divide-slate-800/80 mono">
+            <tr><td colspan="7" class="py-4 px-4 text-slate-400">Loading state register audit...</td></tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
+
+    <!-- TAB 3: IREV POLLING UNIT MIRROR LEDGER -->
+    <div id="view-mirror" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">IReV Form EC8A Cryptographic Mirror Ledger</h2>
+          <p class="text-xs text-slate-400">Search polling unit result sheets by PU Code (e.g. 24/01/05/001) or State name</p>
+        </div>
+        <div class="flex gap-2 w-full sm:w-auto">
+          <input id="pu-search" type="text" placeholder="Search PU Code or State..." class="w-full sm:w-64 bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-200 mono" />
+          <button onclick="loadMirrorLedger()" class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+            Lookup
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-3 px-4">PU Code</th>
+              <th class="py-3 px-4">State / LGA / Ward</th>
+              <th class="py-3 px-4">Election</th>
+              <th class="py-3 px-4">SHA-256 Digest</th>
+              <th class="py-3 px-4">Captured (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="mirror-table-body" class="divide-y divide-slate-800/80 mono">
+            <tr><td colspan="5" class="py-4 px-4 text-slate-400">Enter a PU code or state above to query mirrored EC8A records.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
   </main>
 
@@ -111,8 +191,8 @@
 
   <script>
     // --- REPLACE WITH YOUR SUPABASE PROJECT URL & ANON PUBLIC KEY ---
-    const SUPABASE_URL = "https://ztpskxpfqpeipesrssrd.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0cHNreHBmcXBlaXBlc3Jzc3JkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI1ODc4MywiZXhwIjoyMTExODM0NzgzfQ.MsS4yzEOiu6Y-IHxLsBBt-6P5q-uAFKbdaSAb1JNibk";
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
 
     const ENDPOINT_META = {
       inec_home: { label: "INEC Main Portal", domain: "inecnigeria.org" },
@@ -124,50 +204,41 @@
     };
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let cachedRegisterRows = [];
+
+    function switchTab(tab) {
+      ["telemetry", "register", "mirror"].forEach(name => {
+        document.getElementById(`view-${name}`).classList.toggle("hidden", name !== tab);
+        const btn = document.getElementById(`tab-btn-${name}`);
+        btn.classList.toggle("border-emerald-400", name === tab);
+        btn.classList.toggle("text-emerald-400", name === tab);
+        btn.classList.toggle("border-transparent", name !== tab);
+        btn.classList.toggle("text-slate-400", name !== tab);
+      });
+    }
 
     function statusBadge(code) {
-      if (code >= 200 && code < 300) {
-        return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">HTTP ${code} OK</span>`;
-      }
-      if (code >= 300 && code < 500) {
-        return `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HTTP ${code}</span>`;
-      }
+      if (code >= 200 && code < 300) return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">HTTP ${code} OK</span>`;
+      if (code >= 300 && code < 500) return `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HTTP ${code}</span>`;
       return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">${code === 0 ? "UNREACHABLE" : "HTTP " + code}</span>`;
     }
 
     async function loadTelemetry() {
-      const { data, error } = await db
-        .from("irev_telemetry")
-        .select("*")
-        .order("recorded_at", { ascending: false })
-        .limit(30);
+      const { data, error } = await db.from("irev_telemetry").select("*").order("recorded_at", { ascending: false }).limit(30);
+      if (error || !data || !data.length) return;
 
-      if (error) {
-        document.getElementById("endpoint-cards").innerHTML =
-          `<div class="col-span-full p-4 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs mono">Error loading telemetry: ${error.message}</div>`;
-        return;
-      }
-
-      if (!data || data.length === 0) return;
-
-      // Latest status per endpoint
       const latestMap = {};
-      for (const row of data) {
-        if (!latestMap[row.endpoint_name]) latestMap[row.endpoint_name] = row;
-      }
+      for (const row of data) if (!latestMap[row.endpoint_name]) latestMap[row.endpoint_name] = row;
 
-      const latestRows = Object.keys(ENDPOINT_META).map(key => latestMap[key]).filter(Boolean);
+      const latestRows = Object.keys(ENDPOINT_META).map(k => latestMap[k]).filter(Boolean);
       const onlineCount = latestRows.filter(r => r.http_status >= 200 && r.http_status < 400).length;
-      const validLatencies = latestRows.filter(r => r.latency_ms > 0).map(r => Number(r.latency_ms));
-      const avgLatency = validLatencies.length
-        ? (validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length).toFixed(0)
-        : "--";
+      const validLat = latestRows.filter(r => r.latency_ms > 0).map(r => Number(r.latency_ms));
+      const avgLat = validLat.length ? (validLat.reduce((a, b) => a + b, 0) / validLat.length).toFixed(0) : "--";
 
       document.getElementById("kpi-online").textContent = `${onlineCount} / ${Object.keys(ENDPOINT_META).length}`;
-      document.getElementById("kpi-latency").textContent = `${avgLatency} ms`;
+      document.getElementById("kpi-latency").textContent = `${avgLat} ms`;
       document.getElementById("last-sync").textContent = `Updated: ${new Date(data[0].recorded_at).toUTCString()}`;
 
-      // Render cards
       document.getElementById("endpoint-cards").innerHTML = Object.entries(ENDPOINT_META).map(([key, meta]) => {
         const row = latestMap[key];
         const code = row ? row.http_status : 0;
@@ -186,11 +257,9 @@
               <span>Latency: <strong class="text-slate-200">${lat}</strong></span>
               <span>Checked: ${ts}</span>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
 
-      // Render historical log table
       document.getElementById("telemetry-table-body").innerHTML = data.map(row => `
         <tr class="hover:bg-slate-800/40">
           <td class="py-2.5 px-4 text-slate-300">${new Date(row.recorded_at).toISOString().replace("T", " ").slice(0, 19)} UTC</td>
@@ -198,11 +267,73 @@
           <td class="py-2.5 px-4">${statusBadge(row.http_status)}</td>
           <td class="py-2.5 px-4 text-slate-300">${row.latency_ms >= 0 ? row.latency_ms + " ms" : "N/A"}</td>
           <td class="py-2.5 px-4 text-slate-400">${row.probe_location}</td>
-        </tr>
-      `).join("");
+        </tr>`).join("");
     }
 
-    loadTelemetry();
+    async function loadRegisterAudit() {
+      const { data, error } = await db.from("state_register_audit").select("*").order("state_code", { ascending: true });
+      if (error) {
+        document.getElementById("register-table-body").innerHTML = `<tr><td colspan="7" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
+        return;
+      }
+      cachedRegisterRows = data || [];
+      renderRegisterTable();
+    }
+
+    function renderRegisterTable() {
+      const zone = document.getElementById("zone-filter").value;
+      const rows = zone === "ALL" ? cachedRegisterRows : cachedRegisterRows.filter(r => r.zone === zone);
+      if (!rows.length) {
+        document.getElementById("register-table-body").innerHTML = `<tr><td colspan="7" class="py-4 px-4 text-slate-400">No state records seeded yet. Run the SQL seed in Supabase.</td></tr>`;
+        return;
+      }
+      document.getElementById("register-table-body").innerHTML = rows.map(r => {
+        const base = r.baseline_voters ?? r.pre_audit_voters ?? 0;
+        const purged = r.purged_records || r.flagged_duplicates || 0;
+        const cert = r.dec15_certified_voters ? Number(r.dec15_certified_voters).toLocaleString() : "Awaiting Release";
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-4 text-slate-400">${r.state_code}</td>
+            <td class="py-2.5 px-4 text-white font-semibold">${r.state_name}</td>
+            <td class="py-2.5 px-4 text-slate-400">${r.zone}</td>
+            <td class="py-2.5 px-4 text-right text-slate-200">${Number(base).toLocaleString()}</td>
+            <td class="py-2.5 px-4 text-right text-amber-400">${Number(purged).toLocaleString()}</td>
+            <td class="py-2.5 px-4 text-right text-emerald-400">${cert}</td>
+            <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${r.audit_status}</span></td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function loadMirrorLedger() {
+      const q = document.getElementById("pu-search").value.trim();
+      let query = db.from("irev_mirror_ledger").select("*").order("captured_at", { ascending: false }).limit(25);
+      if (q) query = query.or(`pu_code.ilike.%${q}%,state_name.ilike.%${q}%`);
+      const { data, error } = await query;
+      if (error) {
+        document.getElementById("mirror-table-body").innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
+        return;
+      }
+      if (!data || !data.length) {
+        document.getElementById("mirror-table-body").innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-slate-400">No mirrored Form EC8A sheets indexed yet. Ready for election day ingestion.</td></tr>`;
+        return;
+      }
+      document.getElementById("mirror-table-body").innerHTML = data.map(r => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-4 text-emerald-400 font-semibold">${r.pu_code}</td>
+          <td class="py-2.5 px-4 text-white">${r.state_name || ""} ${r.lga_name ? "/ " + r.lga_name : ""} ${r.ward_name ? "/ " + r.ward_name : ""}</td>
+          <td class="py-2.5 px-4 text-slate-300">${r.election_type || "Presidential"}</td>
+          <td class="py-2.5 px-4 text-sky-400">${(r.sha256_hash || "").slice(0, 16)}...</td>
+          <td class="py-2.5 px-4 text-slate-400">${r.captured_at ? new Date(r.captured_at).toISOString().slice(0, 19) + " UTC" : "--"}</td>
+        </tr>`).join("");
+    }
+
+    function refreshAll() {
+      loadTelemetry();
+      loadRegisterAudit();
+      loadMirrorLedger();
+    }
+
+    refreshAll();
   </script>
 </body>
 </html>
