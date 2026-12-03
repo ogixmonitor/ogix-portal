@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OGIX™ — 2027 Election Infrastructure & IReV Telemetry Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { background-color: #090d16; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation / Status Banner -->
+  <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mono">
+          OX
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">OGIX™ Civic Telemetry</h1>
+            <span class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
+              Read-Only Forensic Ledger
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">#NigeriaDecides2027 • Independent INEC & IReV Uptime Observatory</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs">
+        <span id="last-sync" class="text-slate-400 mono">Syncing...</span>
+        <button onclick="loadTelemetry()" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto w-full px-4 py-6 space-y-8 flex-1">
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Endpoints Online</div>
+        <div id="kpi-online" class="text-2xl font-bold text-emerald-400 mt-1 mono">-- / 6</div>
+        <div class="text-xs text-slate-500 mt-1">Latest probe sweep</div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Mean Latency</div>
+        <div id="kpi-latency" class="text-2xl font-bold text-sky-400 mt-1 mono">-- ms</div>
+        <div class="text-xs text-slate-500 mt-1">Cloud probe response</div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Probe Cadence</div>
+        <div class="text-2xl font-bold text-white mt-1 mono">15 min</div>
+        <div class="text-xs text-slate-500 mt-1">Automated UTC cron</div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Ledger Integrity</div>
+        <div class="text-2xl font-bold text-amber-400 mt-1 mono">RLS LOCKED</div>
+        <div class="text-xs text-slate-500 mt-1">Public SELECT only</div>
+      </div>
+    </section>
+
+    <!-- Live Endpoint Status Grid -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-white">Latest INEC Infrastructure Probe</h2>
+        <span class="text-xs text-slate-400">6 Core Portals Monitored</span>
+      </div>
+      <div id="endpoint-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-sm text-slate-400">
+          Loading telemetry rows from Supabase...
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Telemetry Log Table -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-white">Immutable Telemetry Log (Recent Sweeps)</h2>
+        <span class="text-xs text-slate-400 mono">public.irev_telemetry</span>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-3 px-4">UTC Timestamp</th>
+              <th class="py-3 px-4">Endpoint</th>
+              <th class="py-3 px-4">HTTP Status</th>
+              <th class="py-3 px-4">Latency</th>
+              <th class="py-3 px-4">Probe Node</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-table-body" class="divide-y divide-slate-800/80 mono">
+            <tr><td colspan="5" class="py-4 px-4 text-slate-400">Fetching records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
+    OGIX™ Independent Election Infrastructure Observatory • Zero-Write Public Architecture
+  </footer>
+
+  <script>
+    // --- REPLACE WITH YOUR SUPABASE PROJECT URL & ANON PUBLIC KEY ---
+    const SUPABASE_URL = "https://ztpskxpfqpeipesrssrd.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0cHNreHBmcXBlaXBlc3Jzc3JkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI1ODc4MywiZXhwIjoyMTExODM0NzgzfQ.MsS4yzEOiu6Y-IHxLsBBt-6P5q-uAFKbdaSAb1JNibk";
+
+    const ENDPOINT_META = {
+      inec_home: { label: "INEC Main Portal", domain: "inecnigeria.org" },
+      inec_guidelines: { label: "Election Guidelines", domain: "inecnigeria.org/elections/guidelines" },
+      cvr_portal: { label: "Voter Registration (CVR)", domain: "cvr.inecnigeria.org" },
+      vvs_lookup: { label: "Voter Verification (VVS)", domain: "cvr.inecnigeria.org/vvs" },
+      display_portal: { label: "Register Display Portal", domain: "display.inecnigeria.org" },
+      irev_portal: { label: "IReV Result Viewing Portal", domain: "inecelectionresults.ng" }
+    };
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function statusBadge(code) {
+      if (code >= 200 && code < 300) {
+        return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">HTTP ${code} OK</span>`;
+      }
+      if (code >= 300 && code < 500) {
+        return `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HTTP ${code}</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">${code === 0 ? "UNREACHABLE" : "HTTP " + code}</span>`;
+    }
+
+    async function loadTelemetry() {
+      const { data, error } = await db
+        .from("irev_telemetry")
+        .select("*")
+        .order("recorded_at", { ascending: false })
+        .limit(30);
+
+      if (error) {
+        document.getElementById("endpoint-cards").innerHTML =
+          `<div class="col-span-full p-4 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs mono">Error loading telemetry: ${error.message}</div>`;
+        return;
+      }
+
+      if (!data || data.length === 0) return;
+
+      // Latest status per endpoint
+      const latestMap = {};
+      for (const row of data) {
+        if (!latestMap[row.endpoint_name]) latestMap[row.endpoint_name] = row;
+      }
+
+      const latestRows = Object.keys(ENDPOINT_META).map(key => latestMap[key]).filter(Boolean);
+      const onlineCount = latestRows.filter(r => r.http_status >= 200 && r.http_status < 400).length;
+      const validLatencies = latestRows.filter(r => r.latency_ms > 0).map(r => Number(r.latency_ms));
+      const avgLatency = validLatencies.length
+        ? (validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length).toFixed(0)
+        : "--";
+
+      document.getElementById("kpi-online").textContent = `${onlineCount} / ${Object.keys(ENDPOINT_META).length}`;
+      document.getElementById("kpi-latency").textContent = `${avgLatency} ms`;
+      document.getElementById("last-sync").textContent = `Updated: ${new Date(data[0].recorded_at).toUTCString()}`;
+
+      // Render cards
+      document.getElementById("endpoint-cards").innerHTML = Object.entries(ENDPOINT_META).map(([key, meta]) => {
+        const row = latestMap[key];
+        const code = row ? row.http_status : 0;
+        const lat = row && row.latency_ms >= 0 ? `${row.latency_ms} ms` : "Timeout";
+        const ts = row ? new Date(row.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "--";
+        return `
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-semibold text-sm text-white">${meta.label}</div>
+                <div class="text-xs text-slate-400 mono mt-0.5">${meta.domain}</div>
+              </div>
+              ${statusBadge(code)}
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-2.5 mono">
+              <span>Latency: <strong class="text-slate-200">${lat}</strong></span>
+              <span>Checked: ${ts}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Render historical log table
+      document.getElementById("telemetry-table-body").innerHTML = data.map(row => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-4 text-slate-300">${new Date(row.recorded_at).toISOString().replace("T", " ").slice(0, 19)} UTC</td>
+          <td class="py-2.5 px-4 text-white font-medium">${row.endpoint_name}</td>
+          <td class="py-2.5 px-4">${statusBadge(row.http_status)}</td>
+          <td class="py-2.5 px-4 text-slate-300">${row.latency_ms >= 0 ? row.latency_ms + " ms" : "N/A"}</td>
+          <td class="py-2.5 px-4 text-slate-400">${row.probe_location}</td>
+        </tr>
+      `).join("");
+    }
+
+    loadTelemetry();
+  </script>
+</body>
+</html>
