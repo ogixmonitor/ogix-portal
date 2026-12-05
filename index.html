@@ -3,353 +3,307 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OGIX™ — 2027 Election Infrastructure & Forensic Telemetry Monitor</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>OGIX™ Civic Telemetry — Independent Election Infrastructure Observatory</title>
   <style>
-    body { background-color: #090d16; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    :root {
+      --bg: #071318;
+      --panel: #0d2129;
+      --border: #183a47;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --text: #e6f4f1;
+      --muted: #8fb3bd;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0e2a35, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      background: var(--accent); color: #042118; font-weight: 800;
+      padding: 6px 10px; border-radius: 6px; font-size: 14px;
+    }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-row h1 { margin: 0; font-size: 18px; }
+    .badge {
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(16,185,129,0.35);
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .controls { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    button {
+      background: var(--accent); color: #042118; border: none; font-weight: 700;
+      padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    button:hover { opacity: 0.92; }
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin: 18px 0; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-color: rgba(16,185,129,0.4);
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; overflow-x: auto;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .card-header h2 { margin: 0; font-size: 16px; }
+    .card-header p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .search-box { display: flex; gap: 8px; }
+    input[type="text"] {
+      background: #07151b; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 6px; font-size: 13px; min-width: 220px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .pill-ok {
+      background: var(--accent-soft); color: var(--accent);
+      padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    }
+    .pill-low {
+      background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4);
+      padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    }
+    .hidden { display: none; }
+    footer {
+      margin-top: 28px; text-align: center; font-size: 11px; color: var(--muted);
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Sticky Header -->
-  <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mono">
-          OX
-        </div>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">OX</div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold tracking-tight text-white">OGIX™ Civic Telemetry</h1>
-            <span class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
-              Read-Only Forensic Ledger
-            </span>
+          <div class="title-row">
+            <h1>OGIX™ Civic Telemetry</h1>
+            <span class="badge">READ-ONLY FORENSIC LEDGER</span>
           </div>
-          <p class="text-xs text-slate-400">#NigeriaDecides2027 • Independent INEC, Register & IReV Observatory</p>
+          <div class="subtitle">#NigeriaDecides2027 • Independent INEC, Register & IReV Observatory</div>
         </div>
       </div>
-
-      <div class="flex items-center gap-3 text-xs">
-        <span id="last-sync" class="text-slate-400 mono">Syncing...</span>
-        <button onclick="refreshAll()" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          Refresh
-        </button>
+      <div class="controls">
+        <span id="last-updated">Loading...</span>
+        <button onclick="loadAll()">Refresh</button>
       </div>
-    </div>
+    </header>
 
-    <!-- Module Navigation Tabs -->
-    <div class="max-w-6xl mx-auto px-4 flex gap-2 border-t border-slate-900 overflow-x-auto">
-      <button id="tab-btn-telemetry" onclick="switchTab('telemetry')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-emerald-400 text-emerald-400 whitespace-nowrap">
-        1. IReV & Portal Uptime
-      </button>
-      <button id="tab-btn-register" onclick="switchTab('register')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-        2. 36-State + FCT Register Audit
-      </button>
-      <button id="tab-btn-mirror" onclick="switchTab('mirror')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-        3. IReV PU Mirror Ledger (176,846 PUs)
-      </button>
-    </div>
-  </header>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab(1, this)">1. IReV & Portal Uptime</button>
+      <button class="tab-btn" onclick="switchTab(2, this)">2. 36-State + FCT Register Audit</button>
+      <button class="tab-btn" onclick="switchTab(3, this)">3. IReV PU Mirror Ledger (176,846 PUs)</button>
+      <button class="tab-btn" onclick="switchTab(4, this)">4. Live Upload Progress (36+FCT)</button>
+    </nav>
 
-  <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1">
-
-    <!-- TAB 1: TELEMETRY -->
-    <div id="view-telemetry" class="space-y-8">
-      <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Endpoints Online</div>
-          <div id="kpi-online" class="text-2xl font-bold text-emerald-400 mt-1 mono">-- / 6</div>
-          <div class="text-xs text-slate-500 mt-1">Latest probe sweep</div>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Mean Latency</div>
-          <div id="kpi-latency" class="text-2xl font-bold text-sky-400 mt-1 mono">-- ms</div>
-          <div class="text-xs text-slate-500 mt-1">Cloud probe response</div>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Probe Cadence</div>
-          <div class="text-2xl font-bold text-white mt-1 mono">15 min</div>
-          <div class="text-xs text-slate-500 mt-1">Automated UTC cron</div>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Ledger Integrity</div>
-          <div class="text-2xl font-bold text-amber-400 mt-1 mono">RLS LOCKED</div>
-          <div class="text-xs text-slate-500 mt-1">Public SELECT only</div>
-        </div>
-      </section>
-
-      <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-white">Latest INEC Infrastructure Probe</h2>
-          <span class="text-xs text-slate-400">6 Core Portals Monitored</span>
-        </div>
-        <div id="endpoint-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-sm text-slate-400">Loading telemetry...</div>
-        </div>
-      </section>
-
-      <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-white">Immutable Telemetry Log (Recent Sweeps)</h2>
-          <span class="text-xs text-slate-400 mono">public.irev_telemetry</span>
-        </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">UTC Timestamp</th>
-                <th class="py-3 px-4">Endpoint</th>
-                <th class="py-3 px-4">HTTP Status</th>
-                <th class="py-3 px-4">Latency</th>
-                <th class="py-3 px-4">Probe Node</th>
-              </tr>
-            </thead>
-            <tbody id="telemetry-table-body" class="divide-y divide-slate-800/80 mono"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <!-- TAB 2: 36-STATE + FCT VOTER REGISTER AUDIT -->
-    <div id="view-register" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- TAB 1 -->
+    <section id="tab-1" class="card">
+      <div class="card-header">
         <div>
-          <h2 class="text-base font-semibold text-white">National Voter Register Clean-Up & Certification Audit</h2>
-          <p class="text-xs text-slate-400">Tracking 36 States + FCT ahead of the Dec 15, 2026 certified register publication</p>
+          <h2>INEC Endpoint Telemetry Probes</h2>
+          <p>Automated 15-minute reachability and HTTP latency checks across INEC infrastructure</p>
         </div>
-        <select id="zone-filter" onchange="renderRegisterTable()" class="bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-200">
-          <option value="ALL">All Geopolitical Zones (37)</option>
-          <option value="North-Central">North-Central</option>
-          <option value="North-East">North-East</option>
-          <option value="North-West">North-West</option>
-          <option value="South-East">South-East</option>
-          <option value="South-South">South-South</option>
-          <option value="South-West">South-West</option>
-        </select>
       </div>
+      <table>
+        <thead>
+          <tr><th>Endpoint</th><th>Status</th><th>Latency</th><th>Checked (UTC)</th></tr>
+        </thead>
+        <tbody id="tbody-uptime"><tr><td colspan="4">Loading telemetry...</td></tr></tbody>
+      </table>
+    </section>
 
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
-            <tr>
-              <th class="py-3 px-4">Code</th>
-              <th class="py-3 px-4">State / FCT</th>
-              <th class="py-3 px-4">Zone</th>
-              <th class="py-3 px-4 text-right">Baseline Register</th>
-              <th class="py-3 px-4 text-right">Flagged / Purged</th>
-              <th class="py-3 px-4 text-right">Dec 15 Certified</th>
-              <th class="py-3 px-4">Audit Status</th>
-            </tr>
-          </thead>
-          <tbody id="register-table-body" class="divide-y divide-slate-800/80 mono">
-            <tr><td colspan="7" class="py-4 px-4 text-slate-400">Loading state register audit...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- TAB 3: IREV POLLING UNIT MIRROR LEDGER -->
-    <div id="view-mirror" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- TAB 2 -->
+    <section id="tab-2" class="card hidden">
+      <div class="card-header">
         <div>
-          <h2 class="text-base font-semibold text-white">IReV Form EC8A Cryptographic Mirror Ledger</h2>
-          <p class="text-xs text-slate-400">Search polling unit result sheets by PU Code (e.g. 24/01/05/001) or State name</p>
-        </div>
-        <div class="flex gap-2 w-full sm:w-auto">
-          <input id="pu-search" type="text" placeholder="Search PU Code or State..." class="w-full sm:w-64 bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-200 mono" />
-          <button onclick="loadMirrorLedger()" class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-            Lookup
-          </button>
+          <h2>36-State + FCT Voter Register Audit</h2>
+          <p>Jurisdictional tracking ahead of INEC final certified register publication</p>
         </div>
       </div>
+      <table>
+        <thead>
+          <tr><th>State</th><th>Registered Voters</th><th>Polling Units</th><th>Audit Status</th></tr>
+        </thead>
+        <tbody id="tbody-register"><tr><td colspan="4">Loading register audit...</td></tr></tbody>
+      </table>
+    </section>
 
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/50">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-950 text-slate-400 uppercase border-b border-slate-800">
-            <tr>
-              <th class="py-3 px-4">PU Code</th>
-              <th class="py-3 px-4">State / LGA / Ward</th>
-              <th class="py-3 px-4">Election</th>
-              <th class="py-3 px-4">SHA-256 Digest</th>
-              <th class="py-3 px-4">Captured (UTC)</th>
-            </tr>
-          </thead>
-          <tbody id="mirror-table-body" class="divide-y divide-slate-800/80 mono">
-            <tr><td colspan="5" class="py-4 px-4 text-slate-400">Enter a PU code or state above to query mirrored EC8A records.</td></tr>
-          </tbody>
-        </table>
+    <!-- TAB 3 -->
+    <section id="tab-3" class="card hidden">
+      <div class="card-header">
+        <div>
+          <h2>IReV Form EC8A Cryptographic Mirror Ledger</h2>
+          <p>Search polling unit result sheets by PU Code (e.g. 24/01/05/001) or State name</p>
+        </div>
+        <div class="search-box">
+          <input type="text" id="pu-search" placeholder="Search PU Code or State..." onkeyup="if(event.key==='Enter') searchLedger()" />
+          <button onclick="searchLedger()">Lookup</button>
+        </div>
       </div>
-    </div>
+      <table>
+        <thead>
+          <tr><th>PU Code</th><th>State / LGA / Ward</th><th>Election</th><th>SHA-256 Digest</th><th>Captured (UTC)</th></tr>
+        </thead>
+        <tbody id="tbody-ledger"><tr><td colspan="5">Loading mirrored Form EC8A records...</td></tr></tbody>
+      </table>
+    </section>
 
-  </main>
+    <!-- TAB 4 -->
+    <section id="tab-4" class="card hidden">
+      <div class="card-header">
+        <div>
+          <h2>States Ranked by IReV Result Sheet Uploads (36 States + FCT)</h2>
+          <p>Share of expected result sheets uploaded by contest • Highlighted red where below 50%</p>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>State</th>
+            <th>Pres.</th>
+            <th>Senate</th>
+            <th>House</th>
+            <th>Overall</th>
+            <th>Uploaded / Expected</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-progress"><tr><td colspan="7">Loading state upload progress...</td></tr></tbody>
+      </table>
+    </section>
 
-  <footer class="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
-    OGIX™ Independent Election Infrastructure Observatory • Zero-Write Public Architecture
-  </footer>
+    <footer>OGIX™ Independent Election Infrastructure Observatory • Zero-Write Public Architecture</footer>
+  </div>
 
   <script>
-    // --- REPLACE WITH YOUR SUPABASE PROJECT URL & ANON PUBLIC KEY ---
-    const SUPABASE_URL = "https://ztpskxpfqpeipesrssrd.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0cHNreHBmcXBlaXBlc3Jzc3JkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI1ODc4MywiZXhwIjoyMTExODM0NzgzfQ.MsS4yzEOiu6Y-IHxLsBBt-6P5q-uAFKbdaSAb1JNibk";
+    // PASTE YOUR SUPABASE URL AND PUBLIC ANON KEY FROM YOUR CURRENT index.html HERE:
+    const SB_URL = "YOUR_SUPABASE_URL";
+    const SB_KEY = "YOUR_SUPABASE_ANON_KEY";
 
-    const ENDPOINT_META = {
-      inec_home: { label: "INEC Main Portal", domain: "inecnigeria.org" },
-      inec_guidelines: { label: "Election Guidelines", domain: "inecnigeria.org/elections/guidelines" },
-      cvr_portal: { label: "Voter Registration (CVR)", domain: "cvr.inecnigeria.org" },
-      vvs_lookup: { label: "Voter Verification (VVS)", domain: "cvr.inecnigeria.org/vvs" },
-      display_portal: { label: "Register Display Portal", domain: "display.inecnigeria.org" },
-      irev_portal: { label: "IReV Result Viewing Portal", domain: "inecelectionresults.ng" }
-    };
+    function switchTab(num, btn) {
+      document.querySelectorAll("section.card").forEach(el => el.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + num).classList.remove("hidden");
+      btn.classList.add("active");
+    }
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let cachedRegisterRows = [];
-
-    function switchTab(tab) {
-      ["telemetry", "register", "mirror"].forEach(name => {
-        document.getElementById(`view-${name}`).classList.toggle("hidden", name !== tab);
-        const btn = document.getElementById(`tab-btn-${name}`);
-        btn.classList.toggle("border-emerald-400", name === tab);
-        btn.classList.toggle("text-emerald-400", name === tab);
-        btn.classList.toggle("border-transparent", name !== tab);
-        btn.classList.toggle("text-slate-400", name !== tab);
+    async function sbGet(path) {
+      const res = await fetch(https://ztpskxpfqpeipesrssrd.supabase.co + "/rest/v1/" + path, {
+        headers: { "apikey": eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0cHNreHBmcXBlaXBlc3Jzc3JkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI1ODc4MywiZXhwIjoyMTExODM0NzgzfQ.MsS4yzEOiu6Y-IHxLsBBt-6P5q-uAFKbdaSAb1JNibk, "Authorization": "Bearer " + eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0cHNreHBmcXBlaXBlc3Jzc3JkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI1ODc4MywiZXhwIjoyMTExODM0NzgzfQ.MsS4yzEOiu6Y-IHxLsBBt-6P5q-uAFKbdaSAb1JNibk }
       });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
     }
 
-    function statusBadge(code) {
-      if (code >= 200 && code < 300) return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">HTTP ${code} OK</span>`;
-      if (code >= 300 && code < 500) return `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HTTP ${code}</span>`;
-      return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">${code === 0 ? "UNREACHABLE" : "HTTP " + code}</span>`;
+    function fmtPct(val, bold = false) {
+      const num = Number(val || 0);
+      const txt = num.toFixed(2) + "%";
+      if (num < 50) return '<span class="pill-low">' + txt + '</span>';
+      return bold ? '<span class="pill-ok">' + txt + '</span>' : txt;
     }
 
-    async function loadTelemetry() {
-      const { data, error } = await db.from("irev_telemetry").select("*").order("recorded_at", { ascending: false }).limit(30);
-      if (error || !data || !data.length) return;
-
-      const latestMap = {};
-      for (const row of data) if (!latestMap[row.endpoint_name]) latestMap[row.endpoint_name] = row;
-
-      const latestRows = Object.keys(ENDPOINT_META).map(k => latestMap[k]).filter(Boolean);
-      const onlineCount = latestRows.filter(r => r.http_status >= 200 && r.http_status < 400).length;
-      const validLat = latestRows.filter(r => r.latency_ms > 0).map(r => Number(r.latency_ms));
-      const avgLat = validLat.length ? (validLat.reduce((a, b) => a + b, 0) / validLat.length).toFixed(0) : "--";
-
-      document.getElementById("kpi-online").textContent = `${onlineCount} / ${Object.keys(ENDPOINT_META).length}`;
-      document.getElementById("kpi-latency").textContent = `${avgLat} ms`;
-      document.getElementById("last-sync").textContent = `Updated: ${new Date(data[0].recorded_at).toUTCString()}`;
-
-      document.getElementById("endpoint-cards").innerHTML = Object.entries(ENDPOINT_META).map(([key, meta]) => {
-        const row = latestMap[key];
-        const code = row ? row.http_status : 0;
-        const lat = row && row.latency_ms >= 0 ? `${row.latency_ms} ms` : "Timeout";
-        const ts = row ? new Date(row.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "--";
-        return `
-          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-semibold text-sm text-white">${meta.label}</div>
-                <div class="text-xs text-slate-400 mono mt-0.5">${meta.domain}</div>
-              </div>
-              ${statusBadge(code)}
-            </div>
-            <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-2.5 mono">
-              <span>Latency: <strong class="text-slate-200">${lat}</strong></span>
-              <span>Checked: ${ts}</span>
-            </div>
-          </div>`;
-      }).join("");
-
-      document.getElementById("telemetry-table-body").innerHTML = data.map(row => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="py-2.5 px-4 text-slate-300">${new Date(row.recorded_at).toISOString().replace("T", " ").slice(0, 19)} UTC</td>
-          <td class="py-2.5 px-4 text-white font-medium">${row.endpoint_name}</td>
-          <td class="py-2.5 px-4">${statusBadge(row.http_status)}</td>
-          <td class="py-2.5 px-4 text-slate-300">${row.latency_ms >= 0 ? row.latency_ms + " ms" : "N/A"}</td>
-          <td class="py-2.5 px-4 text-slate-400">${row.probe_location}</td>
-        </tr>`).join("");
-    }
-
-    async function loadRegisterAudit() {
-      const { data, error } = await db.from("state_register_audit").select("*").order("state_code", { ascending: true });
-      if (error) {
-        document.getElementById("register-table-body").innerHTML = `<tr><td colspan="7" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
-        return;
+    async function loadUptime() {
+      const tbody = document.getElementById("tbody-uptime");
+      try {
+        const rows = await sbGet("telemetry_logs?select=*&order=checked_at.desc&limit=20");
+        tbody.innerHTML = rows.length ? rows.map(r => `
+          <tr>
+            <td class="mono">${r.target_url || r.endpoint || "-"}</td>
+            <td><span class="${(r.status_code >= 200 && r.status_code < 400) ? "pill-ok" : "pill-low"}">${r.status_code || "ERR"}</span></td>
+            <td>${r.latency_ms ?? "-"} ms</td>
+            <td class="mono">${r.checked_at || "-"}</td>
+          </tr>`).join("") : '<tr><td colspan="4">No telemetry probes logged yet.</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4">Telemetry feed unavailable.</td></tr>';
       }
-      cachedRegisterRows = data || [];
-      renderRegisterTable();
     }
 
-    function renderRegisterTable() {
-      const zone = document.getElementById("zone-filter").value;
-      const rows = zone === "ALL" ? cachedRegisterRows : cachedRegisterRows.filter(r => r.zone === zone);
-      if (!rows.length) {
-        document.getElementById("register-table-body").innerHTML = `<tr><td colspan="7" class="py-4 px-4 text-slate-400">No state records seeded yet. Run the SQL seed in Supabase.</td></tr>`;
-        return;
+    async function loadRegister() {
+      const tbody = document.getElementById("tbody-register");
+      try {
+        const rows = await sbGet("state_register_audit?select=*&order=state_name.asc");
+        tbody.innerHTML = rows.length ? rows.map(r => `
+          <tr>
+            <td><strong>${r.state_name}</strong></td>
+            <td>${Number(r.registered_voters || 0).toLocaleString()}</td>
+            <td>${Number(r.polling_units || 0).toLocaleString()}</td>
+            <td><span class="pill-ok">${r.audit_status || "READY"}</span></td>
+          </tr>`).join("") : '<tr><td colspan="4">No register audit rows found.</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4">Register audit feed unavailable.</td></tr>';
       }
-      document.getElementById("register-table-body").innerHTML = rows.map(r => {
-        const base = r.baseline_voters ?? r.pre_audit_voters ?? 0;
-        const purged = r.purged_records || r.flagged_duplicates || 0;
-        const cert = r.dec15_certified_voters ? Number(r.dec15_certified_voters).toLocaleString() : "Awaiting Release";
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2.5 px-4 text-slate-400">${r.state_code}</td>
-            <td class="py-2.5 px-4 text-white font-semibold">${r.state_name}</td>
-            <td class="py-2.5 px-4 text-slate-400">${r.zone}</td>
-            <td class="py-2.5 px-4 text-right text-slate-200">${Number(base).toLocaleString()}</td>
-            <td class="py-2.5 px-4 text-right text-amber-400">${Number(purged).toLocaleString()}</td>
-            <td class="py-2.5 px-4 text-right text-emerald-400">${cert}</td>
-            <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${r.audit_status}</span></td>
-          </tr>`;
-      }).join("");
     }
 
-    async function loadMirrorLedger() {
+    async function searchLedger() {
+      const tbody = document.getElementById("tbody-ledger");
       const q = document.getElementById("pu-search").value.trim();
-      let query = db
-        .from("irev_mirror_ledger")
-        .select("*")
-        .order("captured_at", { ascending: false })
-        .limit(25);
-
+      let query = "irev_mirror_ledger?select=*&order=captured_at.desc&limit=50";
       if (q) {
-        query = query.or(`pu_code.ilike.%${q}%,state_name.ilike.%${q}%`);
+        const enc = encodeURIComponent("%" + q + "%");
+        query += "&or=(pu_code.ilike." + enc + ",state_name.ilike." + enc + ")";
       }
-
-      const { data, error } = await query;
-
-      if (error) {
-        document.getElementById("mirror-table-body").innerHTML =
-          `<tr><td colspan="5" class="py-4 px-4 text-rose-400">${error.message}</td></tr>`;
-        return;
+      try {
+        const rows = await sbGet(query);
+        tbody.innerHTML = rows.length ? rows.map(r => `
+          <tr>
+            <td class="mono" style="color:var(--accent);font-weight:700;">${r.pu_code}</td>
+            <td>${r.state_name} / ${r.lga_name || "-"} / ${r.ward_name || "-"}</td>
+            <td>${r.election_type}</td>
+            <td class="mono" title="${r.sha256_hash}">${(r.sha256_hash || "").slice(0, 16)}...</td>
+            <td class="mono">${r.captured_at || "-"}</td>
+          </tr>`).join("") : '<tr><td colspan="5">No matching Form EC8A records found.</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5">Mirror ledger unavailable.</td></tr>';
       }
-
-      if (!data || !data.length) {
-        document.getElementById("mirror-table-body").innerHTML =
-          `<tr><td colspan="5" class="py-4 px-4 text-slate-400">No mirrored Form EC8A sheets indexed yet. Ready for election day ingestion.</td></tr>`;
-        return;
-      }
-
-      document.getElementById("mirror-table-body").innerHTML = data.map(r => {
-        const ts = r.captured_at || r.recorded_at || r.created_at;
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2.5 px-4 text-emerald-400 font-semibold">${r.pu_code || "--"}</td>
-            <td class="py-2.5 px-4 text-white">${r.state_name || ""} ${r.lga_name ? "/ " + r.lga_name : ""} ${r.ward_name ? "/ " + r.ward_name : ""}</td>
-            <td class="py-2.5 px-4 text-slate-300">${r.election_type || "Presidential"}</td>
-            <td class="py-2.5 px-4 text-sky-400">${(r.sha256_hash || "").slice(0, 16)}...</td>
-            <td class="py-2.5 px-4 text-slate-400">${ts ? new Date(ts).toISOString().slice(0, 19) + " UTC" : "--"}</td>
-          </tr>`;
-      }).join("");
     }
 
-    function refreshAll() {
-      loadTelemetry();
-      loadRegisterAudit();
-      loadMirrorLedger();
+    async function loadProgress() {
+      const tbody = document.getElementById("tbody-progress");
+      try {
+        const rows = await sbGet("irev_state_upload_progress?select=*&order=overall_pct.desc,state_name.asc");
+        tbody.innerHTML = rows.length ? rows.map((r, idx) => `
+          <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td><strong>${r.state_name}</strong></td>
+            <td>${fmtPct(r.pres_pct)}</td>
+            <td>${fmtPct(r.senate_pct)}</td>
+            <td>${fmtPct(r.house_pct)}</td>
+            <td>${fmtPct(r.overall_pct, true)}</td>
+            <td class="mono">${Number(r.pres_uploaded || 0).toLocaleString()} / ${Number(r.expected_pus || 0).toLocaleString()}</td>
+          </tr>`).join("") : '<tr><td colspan="7">No upload progress synced yet. Run sync_upload_progress.py in ogix-bot.</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7">Create irev_state_upload_progress table in Supabase to enable Tab 4.</td></tr>';
+      }
     }
 
-    refreshAll();
+    async function loadAll() {
+      document.getElementById("last-updated").textContent = "Updated: " + new Date().toUTCString();
+      await Promise.all([loadUptime(), loadRegister(), searchLedger(), loadProgress()]);
+    }
+
+    loadAll();
   </script>
 </body>
 </html>
